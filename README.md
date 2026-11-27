@@ -40,6 +40,10 @@ Risk Logic:
 - Compares the new data with the 30-day moving average
 - Example: If the freight cost index increases by more than 15% in one week, the Lambda function will flag this as a critical risk
 
+Composite Stress Index:
+- Every metric's latest risk score is combined into one overall 0-100 score
+- Recomputed each time new data is added
+
 Database Record:
 - The risk score is saved into AWS DynamoDB
 - Provides the data for the web dashboard and alert system
@@ -59,7 +63,8 @@ Website:
 User Features:
 - Sign in to account
 - View current economic status scores (e.g., initial jobless claims, the yield curve spread, port congestion)
-- Choose email alert preferences and thresholds
+- View the overall composite stress index and which metrics are driving it
+- Choose email alert preferences and thresholds, for a single metric or the composite index
 
 ## Tech Stack
 

@@ -30,6 +30,7 @@ backend/
 │       └── requirements.txt
 └── shared/                 # Shared utilities
     ├── risk_calculator.py   # Risk calculation logic
+    ├── composite_index.py   # Combines every metric's score into one stress index
     ├── dynamodb_client.py   # DynamoDB operations
     └── data_parser.py       # Data parsing utilities
 ```
@@ -116,6 +117,9 @@ aws ecs run-task --cluster econ-sentinel --launch-type FARGATE --task-definition
   ```
 - `DELETE /alerts/{metric}` - Delete alert rule (requires `x-user-id` header)
 
+For most metrics, `threshold` is a percent change from the 30-day average. For
+`composite_stress_index` it's a score from 0 to 100 (anything outside that range is rejected).
+
 ## Risk Calculation
 
 Risk scores are calculated based on percent change from the average of the 30 days before
@@ -135,6 +139,16 @@ Alert emails are only sent for warning/critical scores, and never for:
 - files from the backfill (`"backfill": true` in the payload)
 - revised values of an observation that was already scored
 - observations older than 10 days (`ALERT_MAX_AGE_DAYS` in the analysis handler)
+
+## Composite Stress Index
+
+One 0-100 number for the whole economy, named `composite_stress_index`.
+It's the weighted average of every other metric's latest risk score.
+
+Composite alerts work differently from the other metrics. The rule's threshold is a score,
+and an email is only sent when the index moves from below the threshold to at or above it.
+A user is not emailed again while the index stays above their threshold; they're emailed
+again if it drops below and later comes back up.
 
 ## Environment Variables
 

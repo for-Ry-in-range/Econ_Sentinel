@@ -27,17 +27,10 @@ def lambda_handler(event: Dict[str, Any], context: Any):
     path = event.get('path', '')
     query_params = event.get('queryStringParameters') or {}
     
-    # Extract user_id from authorizer
-    user_id = None
-    if 'requestContext' in event and 'authorizer' in event['requestContext']:
-        claims = event['requestContext']['authorizer'].get('claims', {})
-        user_id = claims.get('sub')
-    
-    # Fallback
-    if not user_id:
-        headers = event.get('headers', {})
-        user_id = headers.get('x-user-id') or query_params.get('user_id')
-    
+    # The user ID is only allowed to come from the Cognito token
+    authorizer = (event.get('requestContext') or {}).get('authorizer') or {}
+    user_id = (authorizer.get('claims') or {}).get('sub')
+
     try:
         # Call the correct function
         if path == '/scores/latest' and http_method == 'GET':

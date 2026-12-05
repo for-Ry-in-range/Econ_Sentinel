@@ -98,6 +98,11 @@ aws ecs run-task --cluster econ-sentinel --launch-type FARGATE --task-definition
 
 ## API Endpoints
 
+Every endpoint requires a Cognito login. Send the signed-in user's ID token as
+`Authorization: <id token>`. API Gateway rejects requests without a valid token (401) before
+they reach the Lambda. The user ID comes only from the token's `sub` claim, so a user can
+only read and change their own alert rules.
+
 ### Dashboard Endpoints
 
 - `GET /scores/latest?metric={metric}` - Get latest risk score for a metric
@@ -106,16 +111,17 @@ aws ecs run-task --cluster econ-sentinel --launch-type FARGATE --task-definition
 
 ### Alert Endpoints
 
-- `GET /alerts` - Get user's alert rules (requires `x-user-id` header)
-- `PUT /alerts` - Create/update alert rule (requires `x-user-id` header)
+- `GET /alerts` - Get the signed-in user's alert rules
+- `PUT /alerts` - Create/update an alert rule for the signed-in user
   ```json
   {
     "metric": "initial_jobless_claims",
     "threshold": 15.0,
-    "enabled": true
+    "enabled": true,
+    "email": "you@example.com"
   }
   ```
-- `DELETE /alerts/{metric}` - Delete alert rule (requires `x-user-id` header)
+- `DELETE /alerts/{metric}` - Delete one of the signed-in user's alert rules
 
 For most metrics, `threshold` is a percent change from the 30-day average. For
 `composite_stress_index` it's a score from 0 to 100 (anything outside that range is rejected).
@@ -161,13 +167,12 @@ Lambda functions use these environment variables (set automatically by CDK):
 - `OPS_ALERT_EMAIL` (optional, set before `cdk deploy`): ops email address where Lambda 
   errors found by Cloudwatch alarms are emailed to
 
-## Adding Authentication
+## Authentication
 
-The code is structured to support authentication later. To add Cognito:
-
-1. Add Cognito User Pool to CDK stack
-2. Add Cognito authorizer to API Gateway routes
-3. Update API Lambda to extract `user_id` from JWT claims in `requestContext.authorizer.claims.sub`
+Authentication uses a Cognito user pool (email sign-in with email verification), defined in
+the CDK stack. Every API Gateway route has a Cognito authorizer attached, and the API Lambda
+reads the user ID from `requestContext.authorizer.claims.sub`. The `UserPoolId` and
+`UserPoolClientId` stack outputs are what the frontend needs (see `frontend/README.md`).
 
 ## Development
 
@@ -207,7 +212,9 @@ event = {
     "httpMethod": "GET",
     "path": "/scores/latest",
     "queryStringParameters": {"metric": "initial_jobless_claims"},
-    "headers": {}
+    "headers": {},
+    # Stands in for what the Cognito authorizer adds in production
+    "requestContext": {"authorizer": {"claims": {"sub": "test-user"}}}
 }
 lambda_handler(event, None)
 ```

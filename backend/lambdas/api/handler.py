@@ -29,7 +29,7 @@ def lambda_handler(event: Dict[str, Any], context: Any):
     
     # The user ID is only allowed to come from the Cognito token
     authorizer = (event.get('requestContext') or {}).get('authorizer') or {}
-    user_id = (authorizer.get('claims') or {}).get('sub')
+    user_id = (authorizer.get('claims') or {}).get('sub')  # sub is user's ID
 
     try:
         # Call the correct function

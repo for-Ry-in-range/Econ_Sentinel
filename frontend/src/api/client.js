@@ -1,16 +1,8 @@
 /**
- * API client for the REST API (API Gateway + Lambda function)
+ * Provides functions for frontend to call the backend
  *
  * Every request has a Cognito ID token in the header, which the API Gateway Cognito
  * authorizer uses to validate.
- *
- * Endpoints:
- *   GET    /metrics
- *   GET    /scores/latest?metric=
- *   GET    /scores?metric=&start=YYYY-MM-DD&end=YYYY-MM-DD
- *   GET    /alerts
- *   PUT    /alerts            body { metric, threshold, enabled, email }
- *   DELETE /alerts/{metric}
  */
 
 import { config } from '../config.js';
